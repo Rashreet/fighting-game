@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Street Fighter Boss Mode</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+    canvas { display: block; margin: auto; background: #111; }
+  </style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 900;
+
+canvas.height = 450;
+
+// Player (Mikey-inspired)
+let player = {
+  x: 100,
+  y: 320,
+  w: 40,
+  h: 70,
+  dy: 0,
+  jumping: false,
+  health: 100,
+  stamina: 100
+};
+
+// Boss
+let boss = {
+  x: 700,
+  y: 320,
+  w: 60,
+  h: 90,
+  health: 200
+};
+
+let keys = {};
+
+// Controls
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+// Sound
+function sound(freq) {
+  let a = new (window.AudioContext||window.webkitAudioContext)();
+  let o = a.createOscillator();
+  o.frequency.value = freq;
+  o.connect(a.destination);
+  o.start();
+  setTimeout(()=>o.stop(),100);
+}
+
+// Update
+function update() {
+  // Movement
+  if (keys["ArrowRight"]) player.x += 5;
+  if (keys["ArrowLeft"]) player.x -= 5;
+
+  // Jump
+  if (keys[" "] && !player.jumping) {
+    player.dy = -12;
+    player.jumping = true;
+  }
+
+  player.y += player.dy;
+  player.dy += 0.5;
+
+  if (player.y >= 320) {
+    player.y = 320;
+    player.jumping = false;
+  }
+
+  // Attack (uses stamina)
+  if ((keys["a"] || keys["k"]) && player.stamina > 0) {
+    if (Math.abs(player.x - boss.x) < 80) {
+      boss.health -= 1;
+      player.stamina -= 0.5;
+      sound(500);
+    }
+  }
+
+  // Special move
+  if (keys["s"] && player.stamina > 20) {
+    if (Math.abs(player.x - boss.x) < 120) {
+      boss.health -= 10;
+      player.stamina -= 20;
+      sound(200);
+    }
+  }
+
+  // Boss AI
+  if (boss.x > player.x) boss.x -= 2;
+  else boss.x += 2;
+
+  if (Math.abs(player.x - boss.x) < 70) {
+    player.health -= 0.3;
+  }
+
+  // Regenerate stamina
+  if (player.stamina < 100) player.stamina += 0.1;
+}
+
+// Draw
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Player (Mikey-style)
+  ctx.fillStyle = "gold"; // hair
+  ctx.fillRect(player.x, player.y-10, player.w, 10);
+
+  ctx.fillStyle = "black"; // coat
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Boss
+  ctx.fillStyle = "darkred";
+  ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+
+  // Player Health
+  ctx.fillStyle = "green";
+  ctx.fillRect(20,20,player.health*2,10);
+
+  // Stamina
+  ctx.fillStyle = "blue";
+  ctx.fillRect(20,40,player.stamina*2,10);
+
+  // Boss Health
+  ctx.fillStyle = "red";
+  ctx.fillRect(canvas.width/2 - 150, 20, boss.health, 12);
+
+  ctx.fillStyle = "white";
+  ctx.fillText("Boss", canvas.width/2 - 20, 15);
+
+  if (player.health <= 0) {
+    ctx.fillText("YOU LOSE", 400, 200);
+  }
+
+  if (boss.health <= 0) {
+    ctx.fillText("YOU WIN!", 400, 200);
+  }
+}
+
+// Loop
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
